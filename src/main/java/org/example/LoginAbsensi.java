@@ -1,6 +1,7 @@
 package org.example;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.*;
 
@@ -14,10 +15,19 @@ public class LoginAbsensi {
         createFilesIfNotExist();
 
         JFrame frame = new JFrame("Login Sistem Absensi");
-        frame.setSize(420, 300);
+        frame.setSize(420, 320);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.getContentPane().setBackground(new Color(245, 247, 250));
         frame.setLayout(new GridBagLayout());
+
+        /* ================= CARD PANEL ================= */
+        JPanel card = new JPanel(new GridBagLayout());
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220,220,220)),
+                new EmptyBorder(20, 25, 20, 25)
+        ));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(8, 8, 8, 8);
@@ -25,38 +35,50 @@ public class LoginAbsensi {
 
         /* ================= TITLE ================= */
         JLabel title = new JLabel("LOGIN ABSENSI", JLabel.CENTER);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setForeground(new Color(33, 150, 243));
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.gridwidth = 2;
-        frame.add(title, gbc);
+        card.add(title, gbc);
 
         gbc.gridwidth = 1;
 
         /* ================= USERNAME ================= */
         gbc.gridx = 0;
         gbc.gridy = 1;
-        frame.add(new JLabel("Username"), gbc);
+        card.add(new JLabel("Username"), gbc);
 
         JTextField txtUser = new JTextField();
+        txtUser.setPreferredSize(new Dimension(200, 30));
         gbc.gridx = 1;
-        frame.add(txtUser, gbc);
+        card.add(txtUser, gbc);
 
         /* ================= PASSWORD ================= */
         gbc.gridx = 0;
         gbc.gridy = 2;
-        frame.add(new JLabel("Password"), gbc);
+        card.add(new JLabel("Password"), gbc);
 
         JPasswordField txtPass = new JPasswordField();
+        txtPass.setPreferredSize(new Dimension(200, 30));
         gbc.gridx = 1;
-        frame.add(txtPass, gbc);
+        card.add(txtPass, gbc);
 
         /* ================= BUTTON LOGIN ================= */
         JButton btnLogin = new JButton("Login");
+        btnLogin.setBackground(new Color(33, 150, 243));
+        btnLogin.setForeground(Color.WHITE);
+        btnLogin.setFocusPainted(false);
+        btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnLogin.setPreferredSize(new Dimension(100, 35));
+
         gbc.gridx = 0;
         gbc.gridy = 3;
         gbc.gridwidth = 2;
         gbc.insets = new Insets(15, 8, 8, 8);
-        frame.add(btnLogin, gbc);
+        card.add(btnLogin, gbc);
+
+        frame.add(card);
 
         /* ================= ACTION LOGIN ================= */
         btnLogin.addActionListener(e -> {
@@ -98,8 +120,8 @@ public class LoginAbsensi {
     /* ================= Buat file jika belum ada ================= */
     private void createFilesIfNotExist() {
         createFileWithDefault(FILE_ADMIN, "admin|admin123");
-        createFileWithDefault(FILE_DOSEN, "dosen|dosen123|-\nbaba|baba123|-");
-        createFileWithDefault(FILE_MHS, "mahasiswa|mahasiswa123\nbudi|budi123");
+        createFileWithDefault(FILE_DOSEN, "dosen|dosen123|-\\nbaba|baba123|-");
+        createFileWithDefault(FILE_MHS, "mahasiswa|mahasiswa123\\nbudi|budi123");
     }
 
     private void createFileWithDefault(String fileName, String defaultContent) {
@@ -116,7 +138,7 @@ public class LoginAbsensi {
         }
     }
 
-    /* ================= Method Login ================= */
+    // ================= Method =================
     private String cekLogin(String username, String password) {
         if (cekFile(FILE_ADMIN, username, password)) return "admin";
         if (cekFile(FILE_DOSEN, username, password)) return "dosen";
@@ -125,19 +147,25 @@ public class LoginAbsensi {
     }
 
     private boolean cekFile(String fileName, String username, String password) {
+        username = username.trim();
+        password = password.trim();
+
         try (BufferedReader br = new BufferedReader(new FileReader(fileName))) {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] data = line.split("\\|");
-                if (data.length >= 2 &&
-                        data[0].trim().equals(username) &&
-                        data[1].trim().equals(password)) {
-                    return true;
+                if (data.length >= 2) {
+                    String fileUser = data[0].trim();
+                    String filePass = data[1].trim();
+                    if (fileUser.equals(username) && filePass.equals(password)) {
+                        return true;
+                    }
                 }
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
+
         return false;
     }
 
