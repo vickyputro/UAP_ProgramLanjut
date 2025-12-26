@@ -1,0 +1,4 @@
+2025-12-25|diana|Proglan|budi|Hadir|08:00|24:00
+2025-12-26|diana|Proglan|budi|Alpha|08:00|10:00
+2025-12-27|diana|Proglan|budi|Belum Hadir|08:00|10:00
+2025-12-25|mahar|Jarkom|budi|Hadir|08:00|23:00
