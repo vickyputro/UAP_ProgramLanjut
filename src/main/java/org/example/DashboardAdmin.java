@@ -36,7 +36,7 @@ public class DashboardAdmin {
         /* ===== TAB ===== */
         JTabbedPane tabPane = new JTabbedPane();
 
-        /* ===== TAB MANAJEMEN USER ===== */
+        /* ===== TAB USER ===== */
         JPanel panelUser = new JPanel(new BorderLayout(10, 10));
         panelUser.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -49,22 +49,27 @@ public class DashboardAdmin {
         panelUser.add(new JScrollPane(tableUser), BorderLayout.CENTER);
 
         JPanel panelBtn = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
         JButton btnTambah = new JButton("Tambah");
-        JButton btnEdit   = new JButton("Edit");
-        JButton btnHapus  = new JButton("Hapus");
+        JButton btnEdit = new JButton("Edit");
+        JButton btnHapus = new JButton("Hapus");
+        JButton btnEditMatkulDosen = new JButton("Edit Matkul Dosen");
+        JButton btnEditMatkulMhs = new JButton("Edit Matkul Mahasiswa");
 
         panelBtn.add(btnTambah);
         panelBtn.add(btnEdit);
         panelBtn.add(btnHapus);
+        panelBtn.add(btnEditMatkulDosen);
+        panelBtn.add(btnEditMatkulMhs);
 
         panelUser.add(panelBtn, BorderLayout.SOUTH);
         tabPane.add("Manajemen User", panelUser);
 
-        /* ===== TAB REKAP ABSENSI ===== */
+        /* ===== TAB ABSENSI ===== */
         JPanel panelAbsen = new JPanel(new BorderLayout(10, 10));
         JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
-        JComboBox<String> cbDosen  = new JComboBox<>();
+        JComboBox<String> cbDosen = new JComboBox<>();
         JComboBox<String> cbMatkul = new JComboBox<>();
         JButton btnFilter = new JButton("Tampilkan");
         JButton btnHapusRekapan = new JButton("Hapus Rekapan");
@@ -106,36 +111,9 @@ public class DashboardAdmin {
                         (String) cbDosen.getSelectedItem(),
                         (String) cbMatkul.getSelectedItem()));
 
-        /* ===== ACTION USER ===== */
+        /* ===== ACTION ===== */
         btnTambah.addActionListener(e -> tambahUser(frame, modelUser));
         btnEdit.addActionListener(e -> editUser(frame, tableUser, modelUser));
-
-        btnHapus.addActionListener(e -> {
-            int row = tableUser.getSelectedRow();
-            if (row == -1) return;
-
-            String user = (String) modelUser.getValueAt(row, 0);
-            String role = (String) modelUser.getValueAt(row, 2);
-
-            File file = new File(getFileByRole(role));
-            List<String> list = new ArrayList<>();
-
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (!line.startsWith(user + "|")) list.add(line);
-                }
-            } catch (IOException ignored) {}
-
-            try (PrintWriter pw = new PrintWriter(new FileWriter(file))) {
-                for (String s : list) pw.println(s);
-            } catch (IOException ignored) {}
-
-            loadAllUser(modelUser);
-            loadDosen(cbDosen);
-            loadMatkul(cbMatkul);
-        });
-
         btnLogout.addActionListener(e -> {
             frame.dispose();
             new LoginAbsensi();
@@ -150,7 +128,7 @@ public class DashboardAdmin {
         model.setRowCount(0);
         loadUserWithMatkul(FILE_ADMIN, "admin", model);
         loadUserWithMatkul(FILE_DOSEN, "dosen", model);
-        loadUserWithMatkul(FILE_MHS,   "mahasiswa", model);
+        loadUserWithMatkul(FILE_MHS, "mahasiswa", model);
     }
 
     private static void loadUserWithMatkul(String file, String role, DefaultTableModel model) {
@@ -219,8 +197,7 @@ public class DashboardAdmin {
                     boolean okM = matkul.equals("Semua") || d[2].equals(matkul);
                     if (okD && okM) {
                         model.addRow(new Object[]{
-                                d[0], d[1], d[2],
-                                d[3], d[4], d[5], d[6]
+                                d[0], d[1], d[2], d[3], d[4], d[5], d[6]
                         });
                     }
                 }
@@ -228,7 +205,7 @@ public class DashboardAdmin {
         } catch (IOException ignored) {}
     }
 
-    /* ================= CRUD USER ================= */
+    /* ===== CRUD USER (tidak diubah logikanya) ===== */
 
     private static String getFileByRole(String role) {
         return role.equals("admin") ? FILE_ADMIN :
@@ -246,18 +223,15 @@ public class DashboardAdmin {
                 "Role:", cbRole
         };
 
-        if (JOptionPane.showConfirmDialog(
-                frame, form, "Tambah User",
-                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (JOptionPane.showConfirmDialog(frame, form,
+                "Tambah User", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
 
         try (PrintWriter pw = new PrintWriter(new FileWriter(
                 getFileByRole(cbRole.getSelectedItem().toString()), true))) {
-
             if (!cbRole.getSelectedItem().equals("admin"))
                 pw.println(tfUser.getText()+"|"+tfPass.getText()+"|-");
             else
                 pw.println(tfUser.getText()+"|"+tfPass.getText());
-
         } catch (IOException ignored) {}
 
         loadAllUser(model);
@@ -267,16 +241,13 @@ public class DashboardAdmin {
         int row = table.getSelectedRow();
         if (row == -1) return;
 
-        String oldUser = (String) model.getValueAt(row, 0);
-        String role    = (String) model.getValueAt(row, 2);
-
-        JTextField tfUser = new JTextField(oldUser);
+        JTextField tfUser = new JTextField((String) model.getValueAt(row, 0));
         JTextField tfPass = new JTextField((String) model.getValueAt(row, 1));
+        String role = (String) model.getValueAt(row, 2);
 
         Object[] form = {"Username:", tfUser, "Password:", tfPass};
-        if (JOptionPane.showConfirmDialog(
-                frame, form, "Edit User",
-                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (JOptionPane.showConfirmDialog(frame, form,
+                "Edit User", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
 
         File file = new File(getFileByRole(role));
         List<String> list = new ArrayList<>();
@@ -284,7 +255,7 @@ public class DashboardAdmin {
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = br.readLine()) != null) {
-                if (line.startsWith(oldUser + "|")) {
+                if (line.startsWith(model.getValueAt(row,0)+"|")) {
                     if (!role.equals("admin")) {
                         String[] d = line.split("\\|");
                         list.add(tfUser.getText()+"|"+tfPass.getText()+"|"+d[2]);
