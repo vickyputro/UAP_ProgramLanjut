@@ -4,7 +4,10 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
+import java.util.List;
 
 public class DashboardMahasiswa {
 
@@ -39,7 +42,16 @@ public class DashboardMahasiswa {
         DefaultTableModel model = new DefaultTableModel(kolom,0){
             @Override
             public boolean isCellEditable(int row,int col){
+                if(col==3){
+                    Boolean hadir=(Boolean)getValueAt(row,col);
+                    return hadir==null || !hadir;
+                }
                 return false;
+            }
+            @Override
+            public Class<?> getColumnClass(int col){
+                if(col==3) return Boolean.class;
+                return String.class;
             }
         };
 
@@ -62,6 +74,35 @@ public class DashboardMahasiswa {
                         cbMatkul.getSelectedItem().toString())
         );
 
+        table.getModel().addTableModelListener(e -> {
+            int row = e.getFirstRow();
+            int col = e.getColumn();
+
+            if(col == 3){
+                Boolean hadir = (Boolean) model.getValueAt(row,col);
+                if(hadir != null && hadir){
+
+                    String tanggal = model.getValueAt(row,0).toString();
+                    String dosen   = model.getValueAt(row,1).toString();
+                    String matkul  = model.getValueAt(row,2).toString();
+
+                    if(!validWaktuAbsensi(tanggal,dosen,matkul)){
+                        JOptionPane.showMessageDialog(frame,
+                                "Absensi belum dibuka atau sudah ditutup!");
+                        loadAbsensi(model, mahasiswaName,
+                                cbMatkul.getSelectedItem().toString());
+                        return;
+                    }
+
+                    updateAbsenStatus(mahasiswaName,tanggal,dosen,matkul,"Hadir");
+                    JOptionPane.showMessageDialog(frame,
+                            "Anda telah berhasil presensi!");
+                    loadAbsensi(model, mahasiswaName,
+                            cbMatkul.getSelectedItem().toString());
+                }
+            }
+        });
+
         btnLogout.addActionListener(e -> {
             frame.dispose();
             new LoginAbsensi();
@@ -70,10 +111,37 @@ public class DashboardMahasiswa {
         frame.setVisible(true);
     }
 
+    /* ================= VALIDASI WAKTU ================= */
+    private static boolean validWaktuAbsensi(String tanggal,String dosen,String matkul){
+        LocalDate today = LocalDate.now();
+        LocalTime now   = LocalTime.now();
+
+        try(BufferedReader br=new BufferedReader(new FileReader(FILE_ABSEN))){
+            String line;
+            while((line=br.readLine())!=null){
+                String[] d=line.split("\\|");
+                if(d.length>=7 &&
+                        d[0].equals(tanggal) &&
+                        d[1].equals(dosen) &&
+                        d[2].equals(matkul)){
+
+                    LocalDate tglAbsen = LocalDate.parse(d[0]);
+                    LocalTime start = LocalTime.parse(d[5]);
+                    LocalTime end   = LocalTime.parse(d[6]);
+
+                    return today.equals(tglAbsen)
+                            && (now.equals(start) || now.isAfter(start))
+                            && (now.equals(end)   || now.isBefore(end));
+                }
+            }
+        }catch(Exception ignored){}
+        return false;
+    }
+
     /* ================= HELPER ================= */
     private static void addEmptyRows(DefaultTableModel model,int total){
         for(int i=0;i<total;i++){
-            model.addRow(new Object[]{"","","",""});
+            model.addRow(new Object[]{"","","",null});
         }
     }
 
@@ -112,11 +180,9 @@ public class DashboardMahasiswa {
                     boolean ok = matkul.equals("Semua")
                             || d[2].equals(matkul);
                     if(ok){
+                        boolean hadir = d[4].equals("Hadir");
                         model.addRow(new Object[]{
-                                d[0],   // tanggal
-                                d[1],   // dosen
-                                d[2],   // matkul
-                                d[4]    // status (Hadir / Izin / Alpha)
+                                d[0],d[1],d[2],hadir
                         });
                         adaData=true;
                     }
@@ -127,5 +193,32 @@ public class DashboardMahasiswa {
         if(!adaData){
             addEmptyRows(model,15);
         }
+    }
+
+    private static void updateAbsenStatus(String mahasiswa,
+                                          String tanggal,
+                                          String dosen,
+                                          String matkul,
+                                          String status){
+        List<String> list=new ArrayList<>();
+
+        try(BufferedReader br=new BufferedReader(new FileReader(FILE_ABSEN))){
+            String line;
+            while((line=br.readLine())!=null){
+                String[] d=line.split("\\|");
+                if(d.length>=7 &&
+                        d[0].equals(tanggal) &&
+                        d[1].equals(dosen) &&
+                        d[2].equals(matkul) &&
+                        d[3].equals(mahasiswa)){
+                    d[4]=status;
+                }
+                list.add(String.join("|",d));
+            }
+        }catch(IOException ignored){}
+
+        try(PrintWriter pw=new PrintWriter(new FileWriter(FILE_ABSEN))){
+            for(String s:list) pw.println(s);
+        }catch(IOException ignored){}
     }
 }
